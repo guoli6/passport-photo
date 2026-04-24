@@ -176,6 +176,19 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
   .modal-box { margin: 10px; }
   .modal-body { padding: 16px; font-size: 13px; }
 }
+
+/* Footer visitor counter */
+.site-footer {
+  text-align: center; padding: 24px 16px 32px; color: #777; font-size: 13px; line-height: 1.8;
+}
+.visitor-counter {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: #fff; border: 1px solid #e0e0e0; border-radius: 20px;
+  padding: 6px 16px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.visitor-counter .vc-icon { font-size: 16px; }
+.visitor-counter .vc-num { font-weight: 700; color: #c62828; font-variant-numeric: tabular-nums; }
+.site-footer .tagline { font-size: 12px; color: #999; }
 </style>
 </head>
 <body>
@@ -427,6 +440,7 @@ const T = {
     faceDetectErr: 'Face detection unavailable.', modelsLoading: 'Models loading...',
     labelHeadTop: '\u2193 Head top', labelEyes: 'Eyes', labelChin: 'Chin',
     guideHeadTop: 'Head top', guideTopMargin: 'Top margin', guideEyeLevel: 'Eye level', guideChinLine: 'Chin line',
+    visitors: 'Visitors', footerTag: 'Built with love for families traveling home.',
   },
   zh: {
     title: '\u8BC1\u4EF6\u7167\u5236\u4F5C\u5DE5\u5177', subtitle: '\u4EBA\u8138\u68C0\u6D4B\u4E0E\u9A8C\u8BC1 | \u80CC\u666F\u66FF\u6362 | 4x6\u82F1\u5BF8\u6392\u7248\u6253\u5370',
@@ -485,6 +499,7 @@ const T = {
     faceDetectErr: '\u4EBA\u8138\u68C0\u6D4B\u4E0D\u53EF\u7528\u3002', modelsLoading: '\u6A21\u578B\u52A0\u8F7D\u4E2D...',
     labelHeadTop: '\u2193 \u5934\u9876', labelEyes: '\u773C\u775B', labelChin: '\u4E0B\u5DF4',
     guideHeadTop: '\u5934\u9876', guideTopMargin: '\u9876\u90E8\u7559\u767D', guideEyeLevel: '\u773C\u775B', guideChinLine: '\u4E0B\u5DF4\u7EBF',
+    visitors: '\u8BBF\u95EE\u4EBA\u6B21', footerTag: '\u4E3A\u56DE\u5BB6\u7684\u5BB6\u5EAD\u800C\u505A\u3002',
   }
 };
 
@@ -885,6 +900,44 @@ function goToStep2() {
   document.getElementById('step3').classList.add('hidden');
   if(!cropper&&currentImageSrc) showStep2(currentImageSrc);
 }
+
+// ==================== VISITOR COUNTER ====================
+(function initVisitorCounter(){
+  var numEl = document.getElementById('visitorNum');
+  if(!numEl) return;
+  // Only increment once per browser session; on other loads just read.
+  var incremented = sessionStorage.getItem('pp_counted') === '1';
+  var endpoint = incremented
+    ? 'https://api.counterapi.dev/v1/guoli6/passport-photo/'
+    : 'https://api.counterapi.dev/v1/guoli6/passport-photo/up';
+  fetch(endpoint, {cache:'no-store'})
+    .then(function(r){ return r.ok ? r.json() : Promise.reject(r.status); })
+    .then(function(d){
+      var n = d && (d.count != null ? d.count : d.value);
+      if(n == null) throw new Error('no count');
+      numEl.textContent = Number(n).toLocaleString();
+      if(!incremented) sessionStorage.setItem('pp_counted','1');
+    })
+    .catch(function(){
+      // Fallback: show backup badge image, hide the text counter
+      var wrap = document.getElementById('visitorCounter');
+      var fb = document.getElementById('visitorBadgeFallback');
+      if(wrap) wrap.style.display = 'none';
+      if(fb) fb.style.display = 'inline-block';
+    });
+})();
 </script>
+
+<footer class="site-footer">
+  <div class="visitor-counter" id="visitorCounter" title="Total visitors / 累计访问人数">
+    <span class="vc-icon">&#128100;</span>
+    <span data-i18n="visitors">Visitors</span>:
+    <span class="vc-num" id="visitorNum">...</span>
+  </div>
+  <img id="visitorBadgeFallback"
+       src="https://visitor-badge.laobi.icu/badge?page_id=guoli6.passport-photo&left_text=Visitors"
+       alt="Visitor count" style="display:none;vertical-align:middle;">
+  <div class="tagline" data-i18n="footerTag">Built with love for families traveling home. / 为回家的家庭而做。</div>
+</footer>
 </body>
 </html>
